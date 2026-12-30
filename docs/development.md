@@ -1,26 +1,48 @@
 # 开发与原型验收
 
-[项目首页](../README.md) · [游戏设计](game-design.md)
+[项目首页](../README.md) · [游戏设计](game-design.md) · [开发任务](tasks.md) · [技术架构](architecture.md)
 
-**起点：** 当前只有设计文档。Unity 工程、AI 与编辑器的连接、下列样板和验收场景都还没有实现。先用简单形体做出能操作的卫生间，确认空间尺度、操作手感和管理玩法后，再投入精细建模与材质。
+本页记录开发环境、复测方法和验收标准。实际进度与下一步见[开发任务](tasks.md)，协作约定见 [AGENTS.md](../AGENTS.md)。
 
 ## 开发环境与分工
 
-选用 **Unity 6 LTS（长期支持版）+ C# + URP（通用渲染管线）**，以电脑上的第一人称 3D 体验为开发基准。首发平台未定。手机和微信小游戏是后续评估方向，需要分别验证触控、性能、资源加载和引擎版本兼容性。
+**方案 A 已确认。** 当前 Windows 工作站运行编辑器、Codex 和 Blender，开发与试玩在同一台机器上进行。以 C#、URP（通用渲染管线）和电脑上的第一人称 3D 体验为基准。首发平台未定，手机和微信小游戏后续再评估。
 
-| 环境 | 用途 |
+**工程基线：** 采用已实测的团结引擎 1.11.4（`2022.3.62t21`），不是国际版 Unity 6。优先复用本机版本；工程建立后，以工程版本文件和包锁文件为准。
+
+### 独立工程实测记录 · 2026-12-30
+
+临时普通 3D 工程 `TuanjieMcpTest` 完成了 12 项验证。以下是可跨会话复用的结论，不依赖临时目录、端口、登录码或客户端脚本。
+
+| 验证 | 实际结果 |
 | --- | --- |
-| 本地 Apple Silicon Mac | 运行 Unity 编辑器和 Copilot CLI，编写逻辑、搭建场景、调试和试玩，直接判断移动、瞄准和施工手感 |
-| 远程 Windows 工作站 | 使用 Blender 制作家具、建材和工具模型，处理高质量材质与渲染。后期按需增加 Unity，用于高画质测试和 Windows 打包 |
+| 编辑器与连接 | 批处理建项，通过团结官方包管理器安装 `cn.tuanjie.codely.bridge@1.0.100`。Codely CLI `1.0.0-release.83.bc6bf1b` 完成交互登录后，独立客户端通过 stdio 握手，列出 15 个工具。 |
+| 场景、脚本与运行 | 用 MCP 编辑器脚本创建墙、地面、相机和标尺，保存 `Assets/BridgeSmoke.unity`。刷新触发 C# 编译，0 错误、0 警告。两次进入和退出 Play Mode，组件日志和运行时脚本分别读到 2400、2000 mm。 |
+| 截图与重启 | 三张 1024 × 640 编辑态主相机图中，墙面中线宽度为 352、293、293 像素。重启后端口变化，新会话重新握手，读回宽 2000、高 2600、厚 100 mm。未测试旧会话无缝续连。 |
 
-首个样板不依赖远程 Unity 或精细模型。模型需要进入游戏时，保留 Blender 源文件，将适合实时显示的资产导入 Unity，核对尺寸、朝向及门扇、抽屉等活动部件的转轴或滑动方向。
+这验证了**本机工具能协作**，不代表正式工程已接入。没有配置全局 MCP，也没用该测试验证 URP、Blender 资产导入、Windows 打包或实际键鼠手感。不要把临时场景、测试脚本或缓存复制到正式工程。
 
-## 安装完成后从哪里开始
+## 建项步骤（ENV-01 至 ENV-04）
 
-1. **准备编辑器。** 在本地 Unity Hub 的 **Installs → Install Editor** 中安装 Unity 6 的 Apple Silicon 正式 LTS 版本。先不加其他目标平台模块，留出项目导入缓存所需的磁盘空间。具体补丁版本以建项时记录为准。
-2. **建立工程。** 用 Universal 3D 模板创建项目，保留现有文档。将工程设置、包依赖、资产及其 `.meta` 文件纳入版本控制，不提交 `Library` 等本地缓存。先确认空场景能保存、重开和运行。
-3. **验证 AI 协作。** 优先使用官方 [Unity CLI 和 Unity Pipeline](https://docs.unity.com/en-us/unity-cli/unity-pipeline/unity-pipeline-package) 操作本地编辑器。需要把编辑器操作作为工具提供给 Copilot CLI 时，使用 [Unity CLI 内置的 MCP 服务](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli)，不依赖旧版编辑器内置的 AI Assistant 服务。MCP 是让 AI 调用外部工具的协议，不是游戏运行时的依赖。
-4. **做一次实际演练。** 从对话发起，在测试场景中创建一面指定尺寸的墙，保存并重新读取尺寸，进入运行模式，取得游戏画面和控制台结果，再根据反馈修改。能看到修改后的实际画面才算接通；手感和玩法仍由人试玩判断。
+1. **识别工程。** 从仓库根目录检查 `HouseSim/`。没有工程时再建项；若目录非空但缺少版本文件，先查明原因，不覆盖。Windows 常用编辑器路径为 `%ProgramFiles%\Tuanjie\Hub\Editor\2022.3.62t21\Editor\Tuanjie.exe`。已完成本机启动验证，不必重装。若登录或许可失效，由本人处理。
+2. **建项并核对渲染管线。** 位置选已有仓库根目录，项目名填 `HouseSim`，不要再初始化一层 Git。已有 `HouseSim/ProjectSettings/ProjectVersion.txt` 时按记录打开，不重新建项。新建时优先用 3D URP 模板；本机预装的普通 `3D` 模板默认使用内置管线，若用它建项，需在包管理器启用 Universal RP（本机带有 `14.2.0-t1`），创建带 Universal Renderer 的 [URP 资源](https://docs.unity.cn/cn/Packages-cn/com.unity.render-pipelines.universal%4014.2/manual/universalrp-asset.html)，在 Graphics 中指定并检查 Quality 是否有覆盖。不要选 `Universal 2D`。
+3. **核对 Git。** 在仓库根目录运行 `git status --short --untracked-files=all`。保留 `HouseSim/Assets/` 和对应 `.meta`、`ProjectSettings/`、`Packages/manifest.json` 与 [包锁文件](https://docs.unity3d.com/6000.0/Documentation/Manual/upm-conflicts-auto.html) `Packages/packages-lock.json`。`.gitignore` 已按 `HouseSim/` 配置，`Library/`、`Temp/`、`Logs/`、`UserSettings/` 不应出现在候选文件中。
+4. **验证最短循环。** 在正式工程保存 `Assets/HouseSim/Scenes/SmokeTest.unity`。给测试物体挂一段输出尺寸的 C# 脚本，运行、停止、改动后再次运行。检查实际生效的 `GraphicsSettings.currentRenderPipeline` 是 URP、场景无错误材质，控制台无编译错误。保存重开后再次核对尺寸和管线，在[任务清单](tasks.md)记录版本和结果。测试场景与玩家入口分开。
+
+### 正式工程接入与复测（ENV-05）
+
+1. 在正式工程的团结包管理器中核对官方 Bridge 版本。优先使用已验证版本，保留包清单和锁文件。打开工程，等待编译结束和 `Temp/.com-unity-codely.json` 报告就绪。重启后重新发现端口，不提交连接文件。
+2. 已有项目级 MCP 工具时直接检查当前连接。否则让 MCP 客户端以仓库根目录为工作目录，通过 stdio 启动下列服务；这不是能单独跑完测试的一次性命令。`codely` 不在 PATH 时检查 `%LOCALAPPDATA%\Programs\Tuanjie Cowork\cli\bin\win32-x64\codely.exe`。不要把用户绝对路径写入共享配置。
+
+   ```powershell
+   $project = (Resolve-Path -LiteralPath .\HouseSim).Path
+   codely serve unity-mcp --stdio --unity-project-path $project
+   ```
+
+3. 握手并枚举工具后，用 `unity_editor` 的 `get_state` 检查编辑器状态，再通过 `exec_editor_script` 只读核对 `Application.dataPath` 指向本仓库的 `HouseSim/Assets`。未确认路径、正在编译、有未保存改动或用户正在试玩时，不执行写操作。若登录提示占用了协议输出，由用户在官方 CLI 中完成登录后再连。
+4. 在 `SmokeTest` 中用 `exec_editor_script` 创建宽 2400 mm 的测试墙；改脚本后用 `unity_editor` 的 `refresh` 等待编译。用 `unity_screenshot` 摄取固定视角的主相机画面。进入 Play Mode，用 `exec_runtime_script` 读回实际宽度，用 `unity_console` 核对脚本日志。退出运行后改成 2000 mm 并保存，重复拍摄和读数，重开验证。可和 `ENV-04` 共用这轮操作，分别记录结果。
+
+若 MCP 遇阻，编辑器关闭后可用[团结编辑器命令行](https://docs.unity.cn/cn/tuanjiemanual/Manual/EditorCommandLineArguments.html)的 `-batchmode`、`-executeMethod` 和 `-logFile` 做独立验证。手工或批处理验证可以继续支持灰盒开发，但不能替代 MCP 的通过记录。
 
 ## 第一个可操作样板
 
