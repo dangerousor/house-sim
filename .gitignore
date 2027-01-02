@@ -8,6 +8,8 @@
 /HouseSim/MemoryCaptures/
 /HouseSim/Recordings/
 /HouseSim/screenshots/
+/HouseSim/.codely-cli/
+/HouseSim/.codelyignore
 
 /HouseSim/.vs/
 /HouseSim/.idea/
